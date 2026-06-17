@@ -11,7 +11,9 @@ work**: it shows I can take a kinematic spec and produce both a clean,
 manufacturable CAD assembly (STEP) *and* the analysis that engineers actually
 need around it.
 
-![hero](arm_hero.png)
+![hero](arm_freecad_iso.png)
+
+*Rendered with FreeCAD's native renderer from the generated STEP assembly.*
 
 ---
 
@@ -20,9 +22,24 @@ need around it.
 | | |
 |---|---|
 | **DH-driven geometry** | Joint poses come from a forward-kinematics chain built on the UR5 DH table. The links are tubes drawn centre-to-centre between consecutive joint axes, so the assembly is *guaranteed* continuous — no floating parts. |
-| **Re-posable & re-parametrizable** | `THETA` re-poses the arm; the `DH` table retargets it to any serial manipulator. Everything downstream (STEP + 6 figures) rebuilds from one script run. |
+| **Re-posable & re-parametrizable** | `THETA` re-poses the arm; the `DH` table retargets it to any serial manipulator. Everything downstream (STEP + figures + drawing) rebuilds from one script run. |
+| **Real engineering drawing** | A dimensioned **ISO A3 TechDraw sheet** (first-angle Front/Top/Right + isometric, title block, overall dimensions) generated programmatically — exported to PDF / SVG. |
 | **Workspace analysis** | 60 000-sample Monte-Carlo FK over the joint limits → reachable-envelope plots (vertical section + top view), max reach ≈ **1037 mm**. |
 | **Standard CAD output** | One `robot_arm.step` assembly (imports into SolidWorks / Fusion / Inventor / Simscape Multibody) + per-part STL. |
+
+---
+
+## Engineering drawing (TechDraw)
+
+A production-style **A3 drawing sheet** generated entirely from the model with the
+FreeCAD TechDraw Python API: first-angle Front / Top / Right projections, an
+isometric, overall dimensions, a NOTES block and a filled ISO title block.
+Re-run the script after any DH/pose change and the whole sheet re-projects.
+
+![drawing](arm_drawing.png)
+
+Vector output: [`arm_drawing.pdf`](arm_drawing.pdf) · [`arm_drawing.svg`](arm_drawing.svg).
+Editable source: [`robot_arm.FCStd`](robot_arm.FCStd).
 
 ---
 
@@ -58,14 +75,20 @@ projected to a vertical section (revolved about the base axis) and a top view.
 
 ```
 robot-arm-6dof/
-├── robot_arm.py      # build the assembly from DH params (FreeCAD, headless)
-├── render_arm.py     # render hero / joints / iso / front / side PNGs
-├── analyze_arm.py    # Monte-Carlo FK reachable-workspace plots (NumPy)
+├── robot_arm.py        # build the assembly from DH params (FreeCAD, headless)
+├── render_arm.py       # render joints / iso / front / side PNGs (matplotlib)
+├── analyze_arm.py      # Monte-Carlo FK reachable-workspace plots (NumPy)
+├── freecad_gui_export.py  # native FreeCAD render of the hero shot
+├── techdraw_build.py   # build the A3 TechDraw sheet (4 views + title block)
+├── techdraw_dims.py    # add overall extent dimensions
+├── techdraw_notes.py   # add the NOTES block
+├── robot_arm.FCStd     # editable FreeCAD doc (model + drawing page)
 ├── cad/
-│   ├── robot_arm.step    # the assembly (STEP AP214)
-│   └── part_*.stl        # 14 individual parts
-├── arm_hero.png  arm_joints.png  workspace.png
-└── arm_iso.png   arm_front.png   arm_side.png
+│   ├── robot_arm.step      # the assembly (STEP AP214)
+│   └── part_*.stl          # 14 individual parts
+├── arm_drawing.pdf / .svg / .png   # the engineering drawing
+├── arm_freecad_iso.png             # native FreeCAD hero render
+└── arm_joints.png  workspace.png  arm_iso.png  arm_front.png  arm_side.png
 ```
 
 ## Reproduce
@@ -81,9 +104,14 @@ python render_arm.py
 python analyze_arm.py
 ```
 
+The TechDraw sheet and the native hero render are driven from the FreeCAD GUI
+Python console (they need FreeCAD's graphics scene):
+`exec(open('techdraw_build.py').read())` → `techdraw_dims.py` → `techdraw_notes.py`,
+and `freecad_gui_export.py` for the hero shot.
+
 ## Toolchain
 
-FreeCAD 1.1 (Part workbench, Python API) · Python 3.12 · NumPy · Matplotlib.
+FreeCAD 1.1 (Part · **TechDraw** · Python API) · Python 3.12 · NumPy · Matplotlib.
 All open-source and free for commercial use.
 
 ---
